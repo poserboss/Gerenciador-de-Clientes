@@ -1,0 +1,556 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Gerenciador de Clientes Pro</title>
+
+    <style>
+        :root {
+            --bg-color: #f4f7fa;
+            --card-bg-color: #ffffff;
+            --text-color: #333;
+            --heading-color: #4a90e2;
+            --primary-color: #4a90e2;
+            --border-color: #ddd;
+            --input-bg-color: #fff;
+            --shadow-color: rgba(0, 0, 0, 0.05);
+            --light-text: #fff;
+            --success-color: #5cb85c;
+            --warning-color: #f0ad4e;
+            --danger-color: #d9534f;
+            --active-filter-bg: #357abd;
+        }
+
+        body.dark-mode {
+            --bg-color: #121212;
+            --card-bg-color: #1e1e1e;
+            --text-color: #e0e0e0;
+            --heading-color: #7bb4f5;
+            --primary-color: #7bb4f5;
+            --border-color: #444;
+            --input-bg-color: #2c2c2c;
+            --shadow-color: rgba(255, 255, 255, 0.05);
+            --active-filter-bg: #1c5a9c;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            transition: background-color 0.3s ease, color 0.3s ease, border-color 0.3s ease;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+            background-color: var(--bg-color);
+            color: var(--text-color);
+            line-height: 1.6;
+        }
+
+        /* --- Seção de Autenticação --- */
+        #auth-container { display: flex; justify-content: center; align-items: center; height: 100vh; padding: 20px; }
+        .auth-form { width: 100%; max-width: 400px; padding: 30px; background-color: var(--card-bg-color); border-radius: 8px; box-shadow: 0 4px 15px var(--shadow-color); }
+        .auth-form h1 { color: var(--heading-color); text-align: center; margin-bottom: 20px; }
+        .auth-form input { width: 100%; padding: 12px; margin-bottom: 15px; border: 1px solid var(--border-color); border-radius: 5px; background-color: var(--input-bg-color); color: var(--text-color); font-size: 16px; }
+        .auth-form button { width: 100%; padding: 12px; border: none; border-radius: 5px; background-color: var(--primary-color); color: var(--light-text); font-size: 16px; font-weight: bold; cursor: pointer; }
+        .auth-toggle { text-align: center; margin-top: 15px; cursor: pointer; color: var(--heading-color); }
+        #auth-error { color: var(--danger-color); text-align: center; margin-bottom: 15px; min-height: 20px; }
+
+        /* --- Header do Dashboard --- */
+        header { display: flex; justify-content: space-between; align-items: center; padding: 15px 30px; background-color: var(--card-bg-color); box-shadow: 0 2px 10px var(--shadow-color); margin-bottom: 20px; }
+        header h1 { margin: 0; font-size: 24px; }
+        .header-controls { display: flex; align-items: center; gap: 20px; }
+        #logout-btn { background: none; border: none; color: var(--danger-color); cursor: pointer; font-weight: bold; }
+
+        /* Theme Toggle Switch */
+        .theme-switch-wrapper { display: flex; align-items: center; gap: 10px; }
+        .theme-switch { display: inline-block; height: 24px; position: relative; width: 44px; }
+        .theme-switch input { display: none; }
+        .slider { background-color: #ccc; bottom: 0; cursor: pointer; left: 0; position: absolute; right: 0; top: 0; transition: .4s; border-radius: 34px; }
+        .slider:before { background-color: white; bottom: 4px; content: ""; height: 16px; left: 4px; position: absolute; transition: .4s; width: 16px; border-radius: 50%; }
+        input:checked + .slider { background-color: var(--primary-color); }
+        input:checked + .slider:before { transform: translateX(20px); }
+
+        /* --- Dashboard Principal --- */
+        #dashboard-container { display: none; padding: 0 20px 20px 20px; }
+        .container { max-width: 1600px; margin: 0 auto; display: grid; grid-template-columns: 1fr 2fr; gap: 20px; }
+        .card { background-color: var(--card-bg-color); padding: 25px; border-radius: 8px; box-shadow: 0 2px 10px var(--shadow-color); }
+        
+        /* Formulário */
+        #client-form { display: flex; flex-direction: column; gap: 15px; }
+        #client-form input, #client-form select { width: 100%; padding: 12px; border: 1px solid var(--border-color); border-radius: 5px; font-size: 16px; background-color: var(--input-bg-color); color: var(--text-color); }
+        #client-form button { padding: 12px; border: none; border-radius: 5px; background-color: var(--primary-color); color: var(--light-text); font-size: 16px; font-weight: bold; cursor: pointer; }
+        
+        /* Lista de Clientes e Filtros */
+        #client-list-card h2 { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; }
+        #client-count-display { margin-left: 8px; font-size: 18px; color: var(--text-color); }
+        .filter-container { display: flex; flex-wrap: wrap; gap: 10px; margin: 20px 0; }
+        #search-input { flex-grow: 1; padding: 10px; border: 1px solid var(--border-color); border-radius: 5px; background-color: var(--input-bg-color); color: var(--text-color); }
+        .filter-btn { padding: 10px 15px; border: 1px solid var(--primary-color); background-color: transparent; color: var(--primary-color); border-radius: 5px; cursor: pointer; font-weight: bold; }
+        .filter-btn.active { background-color: var(--active-filter-bg); color: var(--light-text); border-color: var(--active-filter-bg); }
+
+        #client-list table { width: 100%; border-collapse: collapse; }
+        #client-list th, #client-list td { padding: 12px; text-align: left; border-bottom: 1px solid var(--border-color); }
+        #client-list th { background-color: var(--bg-color); font-weight: bold; }
+        #client-list td small { color: #777; font-size: 12px; display: block; margin-top: 4px; }
+        body.dark-mode #client-list td small { color: #aaa; }
+
+        .actions-cell button { margin: 2px; padding: 5px 10px; border: none; border-radius: 4px; color: var(--light-text); cursor: pointer; font-size: 12px; }
+        .edit-btn { background-color: #357abd; }
+        .remove-btn { background-color: var(--danger-color); }
+        .renew-btn { background-color: var(--success-color); }
+
+        .status { padding: 5px 10px; border-radius: 15px; color: var(--light-text); font-size: 12px; font-weight: bold; text-align: center; }
+        .status-em-dia { background-color: var(--success-color); }
+        .status-vencendo { background-color: var(--warning-color); }
+        .status-atrasado { background-color: var(--danger-color); }
+        
+        @media (max-width: 1200px) {
+            .container { grid-template-columns: 1fr; }
+        }
+        @media (max-width: 768px) {
+            header { flex-direction: column; gap: 15px; }
+        }
+    </style>
+</head>
+<body>
+
+    <div id="auth-container">
+        <div class="auth-form">
+            <div id="login-view">
+                <h1>Login</h1>
+                <p id="auth-error"></p>
+                <form id="login-form">
+                    <input type="text" id="login-username" placeholder="Usuário" required>
+                    <input type="password" id="login-password" placeholder="Senha" required>
+                    <button type="submit">Entrar</button>
+                </form>
+                <p class="auth-toggle" id="show-register">Não tem uma conta? Cadastre-se</p>
+            </div>
+            <div id="register-view" style="display: none;">
+                <h1>Cadastro</h1>
+                <p id="auth-error-register"></p>
+                <form id="register-form">
+                    <input type="text" id="register-username" placeholder="Escolha um usuário" required>
+                    <input type="password" id="register-password" placeholder="Crie uma senha" required>
+                    <button type="submit">Cadastrar</button>
+                </form>
+                <p class="auth-toggle" id="show-login">Já tem uma conta? Faça login</p>
+            </div>
+        </div>
+    </div>
+
+    <div id="dashboard-container">
+        <header>
+            <h1>Gerenciador Pro</h1>
+            <div class="header-controls">
+                <div class="theme-switch-wrapper">
+                    <span>☀️</span>
+                    <label class="theme-switch">
+                        <input type="checkbox" id="theme-toggle">
+                        <span class="slider"></span>
+                    </label>
+                    <span>🌙</span>
+                </div>
+                <button id="logout-btn">Sair</button>
+            </div>
+        </header>
+
+        <div class="container">
+            <div class="card">
+                <h2 id="form-title">Cadastrar Novo Cliente</h2>
+                <form id="client-form">
+                    <input type="hidden" id="clientId">
+                    <input type="text" id="nome" placeholder="Nome Completo" required>
+                    <input type="text" id="cpfCnpj" placeholder="CPF/CNPJ" required>
+                    <input type="email" id="email" placeholder="E-mail" required>
+                    <input type="tel" id="telefone" placeholder="Telefone com DDD (ex: 11987654321)" required>
+                    <input type="number" id="valorPlano" placeholder="Valor do Plano (ex: 99.90)" step="0.01" required>
+                    <select id="tipoPagamento" required>
+                        <option value="" disabled selected>Tipo de Pagamento</option>
+                        <option value="Pix">Pix</option>
+                        <option value="Cartão">Cartão de Crédito</option>
+                        <option value="Dinheiro">Dinheiro</option>
+                        <option value="Boleto">Boleto</option>
+                    </select>
+                    <select id="frequenciaPagamento" required>
+                        <option value="" disabled selected>Frequência de Pagamento</option>
+                        <option value="Único">Único</option>
+                        <option value="Semanal">Semanal</option>
+                        <option value="Quinzenal">Quinzenal</option>
+                        <option value="Mensal">Mensal</option>
+                        <option value="Anual">Anual</option>
+                    </select>
+                    <input type="date" id="proximoPagamento" required>
+                    <button type="submit">Salvar Cliente</button>
+                </form>
+            </div>
+
+            <div class="card" id="client-list-card">
+                <h2>
+                    <span>Clientes Cadastrados</span>
+                    <span id="client-count-display"></span>
+                </h2>
+                <div class="filter-container">
+                    <input type="text" id="search-input" placeholder="Buscar por nome, CPF ou telefone...">
+                    <button class="filter-btn active" data-filter="all">Todos</button>
+                    <button class="filter-btn" data-filter="dueToday">Vencendo Hoje</button>
+                    <button class="filter-btn" data-filter="overdue">Atrasados</button>
+                </div>
+                <div id="client-list" style="overflow-x:auto;">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Contato do Cliente</th>
+                                <th>Valor</th>
+                                <th>Próximo Pag.</th>
+                                <th>Status</th>
+                                <th>Ações</th>
+                            </tr>
+                        </thead>
+                        <tbody id="client-table-body"></tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+
+
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            // =================================================================================
+            // SELETORES DE ELEMENTOS GERAIS
+            // =================================================================================
+            const authContainer = document.getElementById('auth-container');
+            const dashboardContainer = document.getElementById('dashboard-container');
+            const loginForm = document.getElementById('login-form');
+            const registerForm = document.getElementById('register-form');
+            const showRegisterBtn = document.getElementById('show-register');
+            const showLoginBtn = document.getElementById('show-login');
+            const authError = document.getElementById('auth-error');
+            const logoutBtn = document.getElementById('logout-btn');
+            const themeToggle = document.getElementById('theme-toggle');
+            let clientForm = document.getElementById('client-form');
+            const formTitle = document.getElementById('form-title');
+            const clientIdInput = document.getElementById('clientId');
+            let clientTableBody = document.getElementById('client-table-body');
+            const clientCountDisplay = document.getElementById('client-count-display');
+            const searchInput = document.getElementById('search-input');
+            const filterContainer = document.querySelector('.filter-container');
+
+            const formInputs = {
+                nome: document.getElementById('nome'),
+                cpfCnpj: document.getElementById('cpfCnpj'),
+                email: document.getElementById('email'),
+                telefone: document.getElementById('telefone'),
+                valorPlano: document.getElementById('valorPlano'),
+                tipoPagamento: document.getElementById('tipoPagamento'),
+                frequenciaPagamento: document.getElementById('frequenciaPagamento'),
+                proximoPagamento: document.getElementById('proximoPagamento'),
+            };
+
+            // =================================================================================
+            // ESTADO DA APLICAÇÃO E GERENCIAMENTO DE DADOS
+            // =================================================================================
+            let currentUser = null;
+            let clients = [];
+            let currentFilters = { searchTerm: '', status: 'all' };
+
+            const getUsers = () => JSON.parse(localStorage.getItem('app_users_v2')) || [];
+            const saveUsers = (users) => localStorage.setItem('app_users_v2', JSON.stringify(users));
+
+            const getClientsKey = () => `clients_${currentUser}`;
+            const saveClients = () => {
+                if (currentUser) localStorage.setItem(getClientsKey(), JSON.stringify(clients));
+            };
+            const loadClients = () => {
+                clients = currentUser ? JSON.parse(localStorage.getItem(getClientsKey())) || [] : [];
+            };
+
+            // =================================================================================
+            // LÓGICA DE AUTENTICAÇÃO E SESSÃO
+            // =================================================================================
+            
+            function handleLogin(e) {
+                e.preventDefault();
+                const username = document.getElementById('login-username').value;
+                const password = document.getElementById('login-password').value;
+                const user = getUsers().find(u => u.username === username && u.password === password);
+
+                if (user) {
+                    currentUser = user.username;
+                    sessionStorage.setItem('currentUser', currentUser);
+                    showDashboard();
+                } else {
+                    authError.textContent = 'Usuário ou senha inválidos.';
+                }
+            }
+
+            function handleRegister(e) {
+                e.preventDefault();
+                const username = document.getElementById('register-username').value;
+                const password = document.getElementById('register-password').value;
+                const users = getUsers();
+                
+                if (users.some(u => u.username === username)) {
+                    document.getElementById('auth-error-register').textContent = 'Este nome de usuário já existe.';
+                    return;
+                }
+
+                users.push({ username, password });
+                saveUsers(users);
+                alert('Usuário cadastrado com sucesso! Faça o login.');
+                showLoginView();
+            }
+
+            function handleLogout() {
+                currentUser = null;
+                sessionStorage.removeItem('currentUser');
+                clients = [];
+                authContainer.style.display = 'flex';
+                dashboardContainer.style.display = 'none';
+                showLoginView();
+            }
+
+            function showDashboard() {
+                authContainer.style.display = 'none';
+                dashboardContainer.style.display = 'block';
+                loadClients();
+                initializeApp();
+            }
+
+            function showLoginView() {
+                document.getElementById('login-view').style.display = 'block';
+                document.getElementById('register-view').style.display = 'none';
+                loginForm.reset();
+                registerForm.reset();
+                authError.textContent = '';
+            }
+            
+            function showRegisterView() {
+                document.getElementById('login-view').style.display = 'none';
+                document.getElementById('register-view').style.display = 'block';
+                loginForm.reset();
+                registerForm.reset();
+            }
+            
+            function checkSession() {
+                const loggedInUser = sessionStorage.getItem('currentUser');
+                if (loggedInUser) {
+                    currentUser = loggedInUser;
+                    showDashboard();
+                }
+            }
+            
+            // =================================================================================
+            // LÓGICA DE TEMA (DARK/LIGHT)
+            // =================================================================================
+            function applyTheme(theme) {
+                document.body.classList.toggle('dark-mode', theme === 'dark');
+                themeToggle.checked = theme === 'dark';
+            }
+
+            function handleThemeToggle() {
+                const newTheme = themeToggle.checked ? 'dark' : 'light';
+                localStorage.setItem('theme', newTheme);
+                applyTheme(newTheme);
+            }
+            
+            function loadTheme() {
+                applyTheme(localStorage.getItem('theme') || 'light');
+            }
+
+            // =================================================================================
+            // FUNÇÕES DE LÓGICA DO NEGÓCIO
+            // =================================================================================
+            
+            const formatCurrency = (value) => {
+                const numberValue = parseFloat(value) || 0;
+                return numberValue.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+            };
+
+            const diffInDays = (d1, d2) => {
+                const date1 = new Date(d1);
+                const date2 = new Date(d2);
+                date1.setHours(0, 0, 0, 0);
+                date2.setHours(0, 0, 0, 0);
+                return Math.floor((date1 - date2) / (1000 * 60 * 60 * 24));
+            };
+
+            const getPaymentStatus = (paymentDateStr) => {
+                const today = new Date();
+                const paymentDate = new Date(paymentDateStr + 'T00:00:00-03:00');
+                const daysDiff = diffInDays(paymentDate, today);
+
+                if (daysDiff < 0) return { text: 'Atrasado', className: 'status-atrasado' };
+                if (daysDiff === 0) return { text: 'Vence Hoje', className: 'status-vencendo' };
+                if (daysDiff === 1) return { text: 'Vence Amanhã', className: 'status-vencendo' };
+                return { text: 'Em Dia', className: 'status-em-dia' };
+            };
+
+            const calculateNextPaymentDate = (currentDateStr, frequency) => {
+                if (frequency === 'Único') return currentDateStr;
+                const nextDate = new Date(currentDateStr + 'T00:00:00-03:00');
+                const map = { Semanal: 7, Quinzenal: 15 };
+                if (map[frequency]) {
+                    nextDate.setDate(nextDate.getDate() + map[frequency]);
+                } else if (frequency === 'Mensal') {
+                    nextDate.setMonth(nextDate.getMonth() + 1);
+                } else if (frequency === 'Anual') {
+                    nextDate.setFullYear(nextDate.getFullYear() + 1);
+                }
+                return nextDate.toISOString().split('T')[0];
+            };
+            
+            // =================================================================================
+            // FUNÇÕES DE RENDERIZAÇÃO E FILTRO
+            // =================================================================================
+            const renderClientsTable = () => {
+                let filteredClients = [...clients];
+                
+                const searchTerm = currentFilters.searchTerm.toLowerCase();
+                if (searchTerm) {
+                    filteredClients = filteredClients.filter(client => 
+                        client.nome.toLowerCase().includes(searchTerm) ||
+                        client.cpfCnpj.includes(searchTerm) ||
+                        client.telefone.includes(searchTerm)
+                    );
+                }
+
+                if (currentFilters.status === 'dueToday') {
+                    filteredClients = filteredClients.filter(client => getPaymentStatus(client.proximoPagamento).text === 'Vence Hoje');
+                } else if (currentFilters.status === 'overdue') {
+                    filteredClients = filteredClients.filter(client => getPaymentStatus(client.proximoPagamento).text === 'Atrasado');
+                }
+                
+                clientTableBody.innerHTML = '';
+                if (filteredClients.length === 0) {
+                    clientTableBody.innerHTML = `<tr><td colspan="5" style="text-align:center;">Nenhum cliente corresponde aos filtros.</td></tr>`;
+                } else {
+                    filteredClients.forEach(client => {
+                        const status = getPaymentStatus(client.proximoPagamento);
+                        const row = document.createElement('tr');
+                        row.innerHTML = `
+                            <td>
+                                ${client.nome}
+                                <small>CPF/CNPJ: ${client.cpfCnpj}</small>
+                                <small>Telefone: ${client.telefone}</small>
+                            </td>
+                            <td>${formatCurrency(client.valorPlano)}</td>
+                            <td>${new Date(client.proximoPagamento + 'T00:00:00-03:00').toLocaleDateString('pt-BR')}</td>
+                            <td><span class="status ${status.className}">${status.text}</span></td>
+                            <td class="actions-cell">
+                                <button class="edit-btn" data-id="${client.id}">Editar</button>
+                                <button class="remove-btn" data-id="${client.id}">Remover</button>
+                                <button class="renew-btn" data-id="${client.id}">Renovar</button>
+                            </td>
+                        `;
+                        clientTableBody.appendChild(row);
+                    });
+                }
+                // CORREÇÃO APLICADA AQUI:
+                clientCountDisplay.textContent = `(${filteredClients.length})`;
+            };
+            
+            const resetForm = () => {
+                clientForm.reset();
+                clientIdInput.value = '';
+                formTitle.textContent = 'Cadastrar Novo Cliente';
+                formInputs.nome.focus();
+            };
+
+            const populateFormForEdit = (client) => {
+                formTitle.textContent = 'Editar Cliente';
+                clientIdInput.value = client.id;
+                for (const key in formInputs) {
+                    if(client[key]) formInputs[key].value = client[key];
+                }
+                window.scrollTo({ top: 0, behavior: 'smooth' });
+            };
+
+            // =================================================================================
+            // EVENT LISTENERS E INICIALIZAÇÃO
+            // =================================================================================
+            
+            loginForm.addEventListener('submit', handleLogin);
+            registerForm.addEventListener('submit', handleRegister);
+            showRegisterBtn.addEventListener('click', showRegisterView);
+            showLoginBtn.addEventListener('click', showLoginView);
+            logoutBtn.addEventListener('click', handleLogout);
+            themeToggle.addEventListener('change', handleThemeToggle);
+
+            searchInput.addEventListener('input', (e) => {
+                currentFilters.searchTerm = e.target.value;
+                renderClientsTable();
+            });
+
+            filterContainer.addEventListener('click', (e) => {
+                if (e.target.classList.contains('filter-btn')) {
+                    filterContainer.querySelector('.active').classList.remove('active');
+                    e.target.classList.add('active');
+                    currentFilters.status = e.target.dataset.filter;
+                    renderClientsTable();
+                }
+            });
+
+            function setupDashboardListeners() {
+                clientForm.addEventListener('submit', handleClientFormSubmit);
+                clientTableBody.addEventListener('click', handleTableActions);
+            }
+
+            function initializeApp() {
+                renderClientsTable();
+                setupDashboardListeners();
+            }
+            
+            function handleClientFormSubmit(e) {
+                e.preventDefault();
+                const id = clientIdInput.value;
+                const clientData = {};
+                for (const key in formInputs) {
+                    clientData[key] = formInputs[key].value;
+                }
+
+                if (id) {
+                    const index = clients.findIndex(c => c.id == id);
+                    if (index > -1) clients[index] = { ...clients[index], ...clientData };
+                } else {
+                    clientData.id = Date.now();
+                    clients.push(clientData);
+                }
+                saveClients();
+                renderClientsTable();
+                resetForm();
+            }
+            
+            function handleTableActions(e) {
+                const target = e.target;
+                const id = target.dataset.id;
+                if (!id) return;
+
+                const client = clients.find(c => c.id == id);
+                if (!client) return;
+
+                if (target.classList.contains('edit-btn')) {
+                    populateFormForEdit(client);
+                } else if (target.classList.contains('remove-btn')) {
+                    if (confirm('Tem certeza?')) {
+                        clients = clients.filter(c => c.id != id);
+                        saveClients();
+                        renderClientsTable();
+                    }
+                } else if (target.classList.contains('renew-btn')) {
+                    client.proximoPagamento = calculateNextPaymentDate(client.proximoPagamento, client.frequenciaPagamento);
+                    saveClients();
+                    renderClientsTable();
+                }
+            }
+
+            // --- Ponto de partida da aplicação ---
+            loadTheme();
+            checkSession();
+        });
+    </script>
+</body>
+</html>
